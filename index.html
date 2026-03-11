@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحدي طالبات المعرفة - حرف الجر (مِنْ)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+        body { font-family: 'Cairo', sans-serif; background: #fdf2f2; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+        .game-container { background: white; width: 95%; max-width: 750px; padding: 40px; border-radius: 25px; box-shadow: 0 15px 40px rgba(0,0,0,0.1); border-top: 15px solid #e11d48; text-align: center; }
+        .screen { display: none; }
+        .active { display: block; }
+        h1 { color: #9f1239; margin-bottom: 25px; font-size: 32px; }
+        input[type="text"] { padding: 15px; width: 80%; border: 2px solid #fda4af; border-radius: 12px; font-size: 18px; margin-bottom: 20px; outline: none; text-align: center; }
+        .btn-main { background: #e11d48; color: white; border: none; padding: 15px 45px; border-radius: 15px; font-size: 20px; cursor: pointer; transition: 0.3s; }
+        .btn-main:hover { background: #be123c; transform: scale(1.05); }
+        .question-box { background: #fff1f2; padding: 30px; border-radius: 20px; margin-bottom: 25px; font-size: 22px; color: #1e293b; font-weight: bold; border: 1px dashed #e11d48; }
+        .options-list { display: grid; gap: 15px; }
+        .option-item { background: #fff; border: 2px solid #fecdd3; padding: 15px; border-radius: 12px; cursor: pointer; font-size: 18px; transition: 0.2s; color: #444; }
+        .option-item:hover { border-color: #e11d48; background: #fff1f2; }
+        .feedback-area { margin-top: 25px; padding: 20px; border-radius: 15px; display: none; line-height: 1.6; font-size: 18px; }
+        .correct-style { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .wrong-style { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .status-bar { display: flex; justify-content: space-between; margin-bottom: 15px; color: #888; font-weight: bold; }
+        .final-reinforcement { font-size: 24px; font-weight: bold; margin: 25px 0; padding: 25px; border-radius: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <!-- شاشة البداية -->
+    <div id="welcome-screen" class="screen active">
+        <h1>🚩 تحدي طالبات المعرفة</h1>
+        <p style="font-size: 18px; color: #4b5563;">أهلاً بكِ في تحدي معاني حرف الجر (مِنْ) - مقرر عرب 302</p>
+        <input type="text" id="student-name" placeholder="اكتبي اسمكِ المبدع هنا...">
+        <br>
+        <button class="btn-main" onclick="startChallenge()">ابدئي التحدي 🚀</button>
+    </div>
+
+    <!-- شاشة التحدي -->
+    <div id="challenge-screen" class="screen">
+        <div class="status-bar">
+            <span>المتحدية: <span id="display-name"></span></span>
+            <span>السؤال: <span id="q-counter">1</span> / 11</span>
+        </div>
+        <div class="question-box" id="question-text"></div>
+        <div class="options-list" id="options-container"></div>
+        <div id="feedback-box" class="feedback-area"></div>
+        <button id="next-btn" class="btn-main" style="display:none; margin-top: 20px;" onclick="loadNextQuestion()">السؤال التالي ⬅️</button>
+    </div>
+
+    <!-- شاشة النتيجة -->
+    <div id="result-screen" class="screen">
+        <h1>حصاد التحدي 🏆</h1>
+        <div id="greeting-name" style="font-size: 26px; color: #9f1239; margin-bottom: 10px;"></div>
+        <div style="font-size: 60px; color: #e11d48; font-weight: bold; margin: 15px 0;"><span id="final-score">0</span> / 11</div>
+        <div id="reinforcement-msg" class="final-reinforcement"></div>
+        <button class="btn-main" onclick="location.reload()">إعادة التحدي 🔄</button>
+    </div>
+</div>
+
+<script>
+    // البيانات مستمدة من جدول معاني "من" في المصادر [1]
+    const quizData = [
+        { q: "مشيتُ من المنزل إلى شاطئ البحر.", options: ["مكان الابتداء", "زمان الابتداء", "سبب الشيء"], answer: "مكان الابتداء", explanation: "لأن (من) هنا تشير إلى النقطة المكانية التي بدأ منها المشي." },
+        { q: "شرعتُ في العمل من الأسبوع الماضي.", options: ["زمان الابتداء", "مصدر الشيء", "بيان نوع الشيء"], answer: "زمان الابتداء", explanation: "لأنها حددت الوقت (الزمن) الذي بدأ فيه العمل." },
+        { q: "عندي مُصحفٌ من مكةَ.", options: ["مصدر الشيء", "مكان الابتداء", "توضيح اسم نكرة"], answer: "مصدر الشيء", explanation: "لأن مكة هي الجهة أو المصدر الذي جاء منه المصحف." },
+        { q: "اشتكى المريضُ من الألم.", options: ["سبب الشيء", "التفصيل", "تأكيد النفي"], answer: "سبب الشيء", explanation: "لأن الألم هو العلة أو السبب الذي أدى لشكوى المريض." },
+        { q: "اشتريتُ قميصاً من قطن.", options: ["بيان نوع الشيء", "تأكيد الاستفهام", "زمان الابتداء"], answer: "بيان نوع الشيء", explanation: "لأنها وضحت نوع المادة التي صُنع منها القميص." },
+        { q: "طالعت ما اشتريت من الكتب.", options: ["توضيح (مَنْ أو ما) الموصولتين", "تأكيد النفي", "التفصيل"], answer: "توضيح (مَنْ أو ما) الموصولتين", explanation: "لأن (من) هنا جاءت لتفسر وتوضح المقصود بكلمة (ما) الموصولة." },
+        { q: "أكلت قليلاً من العنب.", options: ["توضيح اسم نكرة", "مصدر الشيء", "مكان الابتداء"], answer: "توضيح اسم نكرة", explanation: "لأنها وضحت المقصود بلفظ (قليلاً) وهو اسم نكرة مبهم." },
+        { q: "يتكون المركز الثقافي من مكتبة وعدة قاعات.", options: ["التفصيل", "سبب الشيء", "تأكيد الاستفهام"], answer: "التفصيل", explanation: "لأن الجملة سردت مكونات وأجزاء المركز الثقافي بالتفصيل." },
+        { q: "ما على الشجرة من طائر.", options: ["تأكيد النفي", "بيان نوع الشيء", "زمان الابتداء"], answer: "تأكيد النفي", explanation: "لأن (من) هنا حرف جر زائد جاء لتقوية وتوكيد النفي في الجملة." },
+        { q: "هل رأيت من نبات في هذه الصحراء؟", options: ["تأكيد معنى الاستفهام", "توضيح اسم نكرة", "سبب الشيء"], answer: "تأكيد معنى الاستفهام", explanation: "لأنها حرف جر زائد دخل على جملة استفهامية لتوكيد السؤال." },
+        { q: "العلم أنفع من المال.", options: ["الربط بين اسم التفضيل والمفضل عليه", "التفصيل", "مصدر الشيء"], answer: "الربط بين اسم التفضيل والمفضل عليه", explanation: "لأنها استخدمت للمقارنة بين (العلم) و (المال) بعد اسم التفضيل (أنفع)." }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let studentName = "";
+
+    function startChallenge() {
+        studentName = document.getElementById('student-name').value;
+        if (!studentName.trim()) return alert("لطفاً، ادخلي اسمكِ للمشاركة في التحدي!");
+        document.getElementById('display-name').innerText = studentName;
+        showScreen('challenge-screen');
+        loadQuestion();
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function loadQuestion() {
+        const data = quizData[currentIdx];
+        document.getElementById('q-counter').innerText = currentIdx + 1;
+        document.getElementById('question-text').innerText = `ما معنى حرف الجر (مِنْ) في جملة: "${data.q}"؟`;
+        document.getElementById('feedback-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = "";
+        data.options.sort(() => Math.random() - 0.5).forEach(opt => {
+            const btn = document.createElement('div');
+            btn.className = 'option-item';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected) {
+        const data = quizData[currentIdx];
+        const fb = document.getElementById('feedback-box');
+        document.querySelectorAll('.option-item').forEach(b => b.onclick = null);
+
+        if (selected === data.answer) {
+            score++;
+            fb.innerHTML = `✅ إجابة صحيحة يا بطلة!`;
+            fb.className = "feedback-area correct-style";
+        } else {
+            fb.innerHTML = `❌ إجابة غير دقيقة.<br><strong>التغذية الراجعة:</strong> المعنى الصحيح هو (${data.answer})؛ ${data.explanation}`;
+            fb.className = "feedback-area wrong-style";
+        }
+        fb.style.display = 'block';
+        document.getElementById('next-btn').style.display = 'inline-block';
+    }
+
+    function loadNextQuestion() {
+        currentIdx++;
+        if (currentIdx < quizData.length) {
+            loadQuestion();
+        } else {
+            showFinalResults();
+        }
+    }
+
+    function showFinalResults() {
+        showScreen('result-screen');
+        document.getElementById('final-score').innerText = score;
+        document.getElementById('greeting-name').innerText = `بارك الله فيكِ يا ذكية: ${studentName}`;
+        
+        const msg = document.getElementById('reinforcement-msg');
+        if (score === 11) {
+            msg.innerText = "🌟 أداء ملكي! أنتِ متميزة جداً في فقه اللغة العربية، لقد أتقنتِ كافة المعاني بنجاح باهر.";
+            msg.style.background = "#dcfce7"; msg.style.color = "#166534";
+        } else if (score >= 8) {
+            msg.innerText = "✨ رائعة جداً! لديكِ مهارة عالية في تحليل الجمل، استمري في تألقكِ.";
+            msg.style.background = "#ecfeff"; msg.style.color = "#0e7490";
+        } else if (score >= 5) {
+            msg.innerText = "👍 محاولة طيبة! أنتِ على الطريق الصحيح، مراجعة بسيطة للجدول في صفحة 105 ستجعلكِ في القمة.";
+            msg.style.background = "#fffbeb"; msg.style.color = "#b45309";
+        } else {
+            msg.innerText = "📚 لا بأس يا مثابرة، العلم بالتعلم. أنصحكِ بإعادة قراءة أمثلة معاني (من) الواردة في كتابكِ المدرسي.";
+            msg.style.background = "#fff1f2"; msg.style.color = "#be123c";
+        }
+    }
+</script>
+
+</body>
+</html>
